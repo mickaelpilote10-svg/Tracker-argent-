@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101512">
+  <meta name="description" content="Suivi personnel des revenus et de l'épargne motocross.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>MY MONEY TRACKER</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">M</div><div><div class="eyebrow">ESPACE PERSONNEL</div><h1>MY MONEY <span>TRACKER</span></h1></div></div>
+      <button id="exportBtn" class="icon-btn" aria-label="Exporter les données" title="Exporter les données">⇩</button>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div><p class="eyebrow">TON ARGENT, TON OBJECTIF</p><h2>Garde le cap.<br><em>Prépare ta prochaine ride.</em></h2></div>
+        <div class="bike-mark">✦</div>
+      </section>
+
+      <section class="summary-grid">
+        <article class="metric-card featured"><div class="metric-label">ARGENT DISPONIBLE</div><div class="metric-value" id="available">0.00 CHF</div><div class="metric-note">Après tes transferts et dépenses</div></article>
+        <article class="metric-card"><div class="metric-label">TOTAL DES REVENUS</div><div class="metric-value" id="income">0.00 CHF</div><div class="metric-note">Salaires + rente + autres</div></article>
+        <article class="metric-card"><div class="metric-label">ÉPARGNE MOTOCROSS</div><div class="metric-value green" id="savings">0.00 CHF</div><div class="metric-note">Réservée à ton projet</div></article>
+        <article class="metric-card"><div class="metric-label">DÉPENSES</div><div class="metric-value" id="expenses">0.00 CHF</div><div class="metric-note">Argent dépensé</div></article>
+      </section>
+
+      <section class="panel goal-panel">
+        <div class="section-head"><div><p class="eyebrow">OBJECTIF PRINCIPAL</p><h3>🏁 Ma future motocross</h3></div><button class="text-btn" id="goalBtn">Modifier l'objectif</button></div>
+        <div class="goal-numbers"><strong id="goalSaved">0.00 CHF</strong><span>sur <b id="goalTarget">8'000.00 CHF</b></span></div>
+        <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+        <div class="goal-foot"><span id="progressPct">0 % atteint</span><span id="goalRemaining">8'000.00 CHF restants</span></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">GESTION</p><h3>Ajouter une opération</h3></div><span class="live-dot">SAISIE MANUELLE</span></div>
+        <form id="transactionForm">
+          <div class="form-grid">
+            <label>Type d'opération<select id="type"><option value="income">Revenu reçu</option><option value="transfer">Vers épargne motocross</option><option value="expense">Dépense</option></select></label>
+            <label>Montant (CHF)<input id="amount" type="number" min="0.01" step="0.01" placeholder="Ex. 250.00" required></label>
+            <label>Provenance / catégorie<select id="category"><option>La Berra</option><option>Rente d'orphelin</option><option>Autre revenu</option><option>Épargne motocross</option><option>Dépense personnelle</option><option>Autre dépense</option></select></label>
+            <label>Date<input id="date" type="date" required></label>
+          </div>
+          <label>Description (facultatif)<input id="note" type="text" maxlength="100" placeholder="Ex. Salaire du 25 décembre"></label>
+          <button class="primary-btn" type="submit"><span>＋</span> Enregistrer l'opération</button>
+          <p class="form-hint" id="formHint">Un transfert vers l'épargne déplace l'argent disponible sans créer un nouveau revenu.</p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="section-head"><div><p class="eyebrow">TES MOUVEMENTS</p><h3>Historique</h3></div><span class="count-pill" id="count">0 opération</span></div>
+        <div class="filters"><select id="filter"><option value="all">Toutes les opérations</option><option value="income">Revenus</option><option value="transfer">Épargne motocross</option><option value="expense">Dépenses</option></select><button id="clearBtn" class="text-btn danger">Tout effacer</button></div>
+        <div id="history" class="history"><div class="empty-state"><div>◷</div><strong>Aucune opération pour le moment</strong><span>Ajoute ton premier salaire ou revenu ci-dessus.</span></div></div>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="section-head"><div><p class="eyebrow">VUE D'ENSEMBLE</p><h3>Évolution de ton argent</h3></div></div>
+        <div id="chart" class="chart"><div class="chart-empty">Tes revenus apparaîtront ici au fil du temps.</div></div>
+        <div class="chart-legend"><span><i class="legend-income"></i> Revenus cumulés</span><span><i class="legend-saving"></i> Épargne motocross</span></div>
+      </section>
+    </main>
+    <footer>MY MONEY TRACKER <span>•</span> Tes données restent sur cet appareil.</footer>
+  </div>
+  <dialog id="goalDialog"><form method="dialog" id="goalForm"><div class="dialog-head"><h3>Objectif motocross</h3><button class="close-btn" value="cancel">×</button></div><label>Montant cible (CHF)<input id="goalInput" type="number" min="1" step="0.01" required></label><button class="primary-btn" value="save">Enregistrer</button></form></dialog>
+  <script src="app.js"></script>
+</body>
+</html>

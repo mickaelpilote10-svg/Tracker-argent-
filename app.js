@@ -1,0 +1,31 @@
+const KEY='my-money-tracker-v1';
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+let state=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{transactions:[],goal:8000}}catch{return{transactions:[],goal:8000}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function money(n){return new Intl.NumberFormat('fr-CH',{style:'currency',currency:'CHF'}).format(n)}
+function dateLabel(s){return new Date(s+'T12:00:00').toLocaleDateString('fr-CH',{day:'2-digit',month:'short',year:'numeric'})}
+function totals(){let income=0,savings=0,expenses=0;state.transactions.forEach(t=>{if(t.type==='income')income+=t.amount;if(t.type==='transfer')savings+=t.amount;if(t.type==='expense')expenses+=t.amount});return{income,savings,expenses,available:income-savings-expenses}}
+function render(){
+ const t=totals();$('available').textContent=money(t.available);$('income').textContent=money(t.income);$('savings').textContent=money(t.savings);$('expenses').textContent=money(t.expenses);
+ $('goalSaved').textContent=money(t.savings);$('goalTarget').textContent=money(state.goal);const pct=state.goal>0?Math.min(100,t.savings/state.goal*100):0;$('progressBar').style.width=pct+'%';$('progressPct').textContent=(pct<10?pct.toFixed(1):Math.round(pct))+' % atteint';$('goalRemaining').textContent=money(Math.max(0,state.goal-t.savings))+' restants';
+ const filtered=state.transactions.filter(x=>$('filter').value==='all'||x.type===$('filter').value).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);$('count').textContent=filtered.length+' opération'+(filtered.length>1?'s':'');
+ $('history').innerHTML=filtered.length?filtered.map(x=>{const sign=x.type==='income'?'+':x.type==='transfer'?'↗':'−';const cls=x.type==='expense'?'negative':'';const icon=x.type==='income'?'＋':x.type==='transfer'?'↗':'−';return `<div class="transaction"><div class="tx-icon ${x.type}">${icon}</div><div class="tx-main"><div class="tx-title">${esc(x.category)}</div><div class="tx-sub">${dateLabel(x.date)}${x.note?' · '+esc(x.note):''}</div></div><div class="tx-right"><div class="tx-amount ${cls}">${sign} ${money(x.amount)}</div><div class="tx-actions"><button data-edit="${x.id}">Modifier</button><button data-delete="${x.id}">Supprimer</button></div></div></div>`}).join(''):'<div class="empty-state"><div>◷</div><strong>Aucune opération pour le moment</strong><span>Ajoute ton premier salaire ou revenu ci-dessus.</span></div>';
+ renderChart();$('goalInput').value=state.goal;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderChart(){
+ const months=[];const now=new Date();for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),label:d.toLocaleDateString('fr-CH',{month:'short'}),income:0,saving:0})}
+ state.transactions.forEach(x=>{const m=months.find(m=>m.key===x.date.slice(0,7));if(m){if(x.type==='income')m.income+=x.amount;if(x.type==='transfer')m.saving+=x.amount}});
+ const max=Math.max(1,...months.flatMap(m=>[m.income,m.saving]));$('chart').innerHTML=months.some(m=>m.income||m.saving)?months.map(m=>`<div class="bar-group"><div class="bars"><div class="bar" style="height:${m.income/max*90}%"></div><div class="bar saving" style="height:${m.saving/max*90}%"></div></div><span class="bar-label">${m.label}</span></div>`).join(''):'<div class="chart-empty">Tes revenus apparaîtront ici au fil du temps.</div>';
+}
+$('date').value=today();$('transactionForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('amount').value);if(!Number.isFinite(amount)||amount<=0)return alert('Entre un montant valide.');const type=$('type').value;let category=$('category').value;if(type==='transfer')category='Épargne motocross';if(type==='expense'&&['La Berra','Rente d’orphelin','Autre revenu'].includes(category))category='Dépense personnelle';state.transactions.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),type,amount,date:$('date').value,category,note:$('note').value.trim(),created:Date.now()});$('amount').value='';$('note').value='';$('date').value=today();save()});
+$('type').addEventListener('change',()=>{const transfer=$('type').value==='transfer';if(transfer)$('category').value='Épargne motocross';$('category').disabled=transfer});
+$('filter').addEventListener('change',render);
+$('history').addEventListener('click',e=>{const del=e.target.dataset.delete,edit=e.target.dataset.edit;if(del){if(confirm('Supprimer cette opération ?')){state.transactions=state.transactions.filter(x=>x.id!==del);save()}}if(edit){const x=state.transactions.find(t=>t.id===edit);if(!x)return;const a=prompt('Nouveau montant en CHF',x.amount);if(a===null)return;const n=Number(a);if(!Number.isFinite(n)||n<=0)return alert('Montant invalide.');const d=prompt('Nouvelle date (AAAA-MM-JJ)',x.date);if(d===null)return;x.amount=n;x.date=d;save()}});
+$('goalBtn').addEventListener('click',()=>$('goalDialog').showModal());$('goalForm').addEventListener('submit',e=>{e.preventDefault();const v=Number($('goalInput').value);if(v<=0)return;state.goal=v;save();$('goalDialog').close()});
+$('clearBtn').addEventListener('click',()=>{if(confirm('Effacer tout ton historique ? Cette action est irréversible.')){state.transactions=[];save()}});
+$('exportBtn').addEventListener('click',()=>{const rows=[['Date','Type','Catégorie','Montant CHF','Description'],...state.transactions.map(x=>[x.date,x.type,x.category,x.amount,x.note])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-money-tracker.csv';a.click();URL.revokeObjectURL(a.href)});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
